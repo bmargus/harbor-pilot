@@ -17,6 +17,12 @@
 #scientificStrategy .ss-table{width:100%;border-collapse:collapse;margin:12px 0 16px;font-size:15px}#scientificStrategy .ss-table th,#scientificStrategy .ss-table td{border-bottom:1px solid #416c75;text-align:left;padding:8px 6px}#scientificStrategy .ss-table th{color:#64e8c5}
 #scientificStrategy a{color:#64e8c5;text-decoration:underline;text-underline-offset:3px}#scientificStrategy .ss-references li{font-size:14px;margin-bottom:7px}#scientificStrategy .ss-references{padding-bottom:5px}
 @media(max-width:520px){#scientificStrategy{padding:16px}#scientificStrategy .ss-table th,#scientificStrategy .ss-table td{font-size:14px;padding:7px 4px}}
+
+/* Optional, game-local sound effects. */
+#sound.sound-control{display:block;width:100%;min-height:48px;margin:12px 0;color:#e5eff5;background:#0a2532;border:1px solid #436875;border-radius:10px;padding:10px 14px;font:inherit;font-size:16px;font-weight:750;text-align:center;cursor:pointer}
+#sound.sound-control[aria-pressed="true"]{color:#64e8c5;border-color:#64e8c5}
+#sound.sound-control:hover{filter:brightness(1.2)}
+#sound.sound-control:focus-visible{outline:3px solid #ffd48b;outline-offset:3px}
 </style>
 </head>
 <body>
@@ -58,6 +64,7 @@
 <div class="form-row"><label>Current direction<select id="direction"><option value="1">Clockwise · standard</option><option value="-1">Counterclockwise</option></select></label><label>Notes (optional)<input id="notes" type="text" maxlength="180" placeholder="Device or seating details"></label></div>
 <small>Please avoid names or other identifying information. Use the same device and dock setup for repeat research sessions.</small>
 </details>
+<button type="button" class="sound-control" id="sound" aria-pressed="true">Sound effects: ON</button>
 <button class="primary" id="start">Start voyage <span aria-hidden="true">⚓</span></button>
 <p class="privacy">Movement data is recorded in this browser tab to help researchers study movement. Nothing is uploaded or shared automatically. You can choose to download the files after playing.</p>
 </div>
@@ -92,7 +99,7 @@
 </main>
 <footer>An independent, non-profit, family-created initiative. <span>Harbor Pilot · Research prototype v0.1</span></footer>
 </div>
-<script src="game.js"></script>
+<script src="game.js?v=sound-1"></script>
 
 <dialog id="scientificStrategy" aria-labelledby="ssTitle" aria-describedby="ssIntro">
   <div class="ss-header"><h2 id="ssTitle">Scientific Strategy</h2><button type="button" class="ss-close" id="ssClose" autofocus>Close</button></div>
@@ -103,7 +110,7 @@
   <h3>Experimental methodology</h3><p>Each delivery begins at the central buoy. When a dock is illuminated, the player moves the boat toward it. The game applies a controlled angular change to the displayed boat position around the buoy, not a physical wind or current simulation. An outward movement to a fixed distance ends the trial, so there is no speed bonus.</p><table class="ss-table"><thead><tr><th scope="col">Phase</th><th scope="col">Short</th><th scope="col">Extended</th></tr></thead><tbody><tr><td>Practice (normal)</td><td>4</td><td>4</td></tr><tr><td>Baseline (normal steering)</td><td>4</td><td>12</td></tr><tr><td>Adaptation (changing current)</td><td>12</td><td>32</td></tr><tr><td>Mist (no-feedback probes)</td><td>2</td><td>4</td></tr><tr><td>Washout (normal steering)</td><td>4</td><td>12</td></tr><tr><th scope="row">Research deliveries</th><th>22</th><th>60</th></tr></tbody></table><p>During adaptation, the visual rotation gradually increases to 20° (over 4 short or 8 extended trials) and then remains fixed. In mist trials, rotation is removed and the boat becomes hidden after movement starts, reducing visual corrections; the destination remains visible. Finally, normal visual feedback returns. The short voyage has fewer observations, so individual estimates may be noisier. Players can pause or end the voyage early.</p>
   <h3>What researchers can measure</h3><ul><li><strong>Early movement heading:</strong> direction relative to the target when the input first crosses 30% of the launch-to-dock distance.</li><li><strong>Adaptation:</strong> change in absolute displayed heading error between the first and last four full-rotation deliveries.</li><li><strong>Aftereffect:</strong> direction of input movement in the mist trials, compared with baseline movement toward the same dock. A compensatory bias may indicate retained adaptation.</li><li><strong>Washout and movement data:</strong> raw and displayed cursor paths, endpoints, timing, target directions, rotation and feedback visibility allow researchers to examine how steering returns toward baseline.</li></ul>
   <h3>How it complements the other games</h3><p>Harbor Pilot differs from the other games by introducing a standardized change in the mapping between input and displayed movement. Good docking accuracy alone does not establish adaptation. Mist aftereffects can reflect both learned recalibration and deliberate strategies; this protocol does not isolate them.</p>
-  <h3>Interpreting results</h3><p>These games are exploratory research prototypes, not diagnostic tests, validated biomarkers or measures of disease severity. Performance can also be influenced by eyesight and eye movements, other movement disorders, attention, fatigue, learning, device sensitivity, cursor smoothing, and display size. Keep the input device and its settings, hand, display and game protocol as consistent as possible when comparing sessions, and record any changes. Play comfortably, take breaks when needed, and stop whenever you want. Researchers would need to establish reliability, feasibility in A-T and sensitivity to change before using results to evaluate treatment or progression.</p>
+  <h3>Interpreting results</h3><p>These games are exploratory research prototypes, not diagnostic tests, validated biomarkers or measures of disease severity. Performance can also be influenced by eyesight and eye movements, other movement disorders, attention, fatigue, learning, device sensitivity, cursor smoothing, and display size. Keep the input device and its settings, hand, display, sound effects setting and game protocol as consistent as possible when comparing sessions, and record any changes. Play comfortably, take breaks when needed, and stop whenever you want. Researchers would need to establish reliability, feasibility in A-T and sensitivity to change before using results to evaluate treatment or progression.</p>
   <h3>Scientific background</h3><p>These publications provide context for the scientific rationale, not validation of this particular game.</p>
   <ul class="ss-references"><li><a href="https://www.ncbi.nlm.nih.gov/books/NBK26468/" target="_blank" rel="noopener noreferrer">GeneReviews: Ataxia-Telangiectasia</a></li><li><a href="https://journals.physiology.org/doi/10.1152/jn.00266.2007" target="_blank" rel="noopener noreferrer">Tseng et al.: Sensory Prediction Errors Drive Cerebellum-Dependent Adaptation of Reaching</a></li></ul>
 </dialog>
