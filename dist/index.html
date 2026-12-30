@@ -4,6 +4,20 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#092e39"><meta name="description" content="A friendly boat navigation game exploring motor adaptation."><title>Harbor Pilot</title>
 <link rel="stylesheet" href="style.css">
+<style>
+/* Optional, results-safe scientific explanation. */
+.ss-trigger{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 16px;margin:10px 0 0;border:1px solid #64e8c5;border-radius:10px;background:transparent;color:#64e8c5;font:inherit;font-size:16px;font-weight:700;cursor:pointer;text-decoration:none}
+.ss-trigger:hover{background:#416c75;color:#fff}.ss-trigger:focus-visible,#scientificStrategy button:focus-visible,#scientificStrategy a:focus-visible{outline:3px solid #ffd48b;outline-offset:3px}
+#scientificStrategy:not([open]){display:none}#scientificStrategy{color-scheme:dark;box-sizing:border-box;width:min(750px,calc(100% - 26px));max-height:85vh;max-height:85dvh;overflow:auto;border:1px solid #416c75;border-radius:18px;padding:24px;background:#10323e;color:#f3f8ff;font:16px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;box-shadow:0 16px 65px #0008}
+#scientificStrategy::backdrop{background:#03121dd1}#scientificStrategy h2{margin:0;font-size:clamp(24px,5vw,32px);line-height:1.15;letter-spacing:-.03em;color:#fff}#scientificStrategy h3{font-size:19px;line-height:1.25;margin:24px 0 8px;color:#64e8c5}
+#scientificStrategy p,#scientificStrategy li{font-size:16px;color:#d7e7eb;line-height:1.55;margin:8px 0 12px}#scientificStrategy ul{padding-left:23px;margin:0}#scientificStrategy li{padding-left:3px}#scientificStrategy strong{color:#fff}
+#scientificStrategy .ss-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px}#scientificStrategy .ss-close{flex:0 0 auto;min-height:44px;padding:8px 14px;color:#fff;background:#416c75;border:1px solid #64e8c5;border-radius:9px;font:inherit;cursor:pointer}
+#scientificStrategy .ss-game{color:#64e8c5;font-weight:700;margin:4px 0 12px;font-size:16px}#scientificStrategy .ss-focus{font-weight:700;color:#fff;margin:12px 0;font-size:18px}
+#scientificStrategy .ss-warning{padding:12px;border-radius:9px;border:1px solid #64e8c5;background:#ffffff0e}
+#scientificStrategy .ss-table{width:100%;border-collapse:collapse;margin:12px 0 16px;font-size:15px}#scientificStrategy .ss-table th,#scientificStrategy .ss-table td{border-bottom:1px solid #416c75;text-align:left;padding:8px 6px}#scientificStrategy .ss-table th{color:#64e8c5}
+#scientificStrategy a{color:#64e8c5;text-decoration:underline;text-underline-offset:3px}#scientificStrategy .ss-references li{font-size:14px;margin-bottom:7px}#scientificStrategy .ss-references{padding-bottom:5px}
+@media(max-width:520px){#scientificStrategy{padding:16px}#scientificStrategy .ss-table th,#scientificStrategy .ss-table td{font-size:14px;padding:7px 4px}}
+</style>
 </head>
 <body>
 <div class="shell">
@@ -35,9 +49,10 @@
 <div class="form-row"><label>Joystick axes<select id="axes"><option value="0">Left / Joystick A (0, 1)</option><option value="2">Right / Joystick B (2, 3)</option></select></label><label>Joystick dead zone<select id="deadzone"><option value="0.12">Standard</option><option value="0.06">Small</option><option value="0.2">Large</option></select></label></div>
 </div>
 <div class="form-row">
-<label>Voyage length<select id="mode"><option value="standard">Full voyage · 60 deliveries</option><option value="demo">Short tryout · 22 deliveries</option></select></label>
+<label>Voyage length<select id="mode"><option value="demo" selected>Short voyage · 22 deliveries (recommended)</option><option value="standard">Extended research voyage · 60 deliveries</option></select></label>
 <label>Dock setup<select id="reach"><option value="standard">Standard reach</option><option value="short">Short reach / larger dock</option></select></label>
 </div>
+<p class="muted" style="font-size:14px;margin:0 0 8px">Both voyages start with four practice deliveries. Choose the short voyage for a less tiring session.</p>
 <details><summary>Optional session details</summary>
 <div class="form-row"><label>Player code (optional)<input id="code" type="text" autocomplete="off" maxlength="60" placeholder="e.g. A102"></label><label>Hand used<select id="hand"><option value="unspecified">Not specified</option><option>Right</option><option>Left</option><option>Both</option><option>Other</option></select></label></div>
 <div class="form-row"><label>Current direction<select id="direction"><option value="1">Clockwise · standard</option><option value="-1">Counterclockwise</option></select></label><label>Notes (optional)<input id="notes" type="text" maxlength="180" placeholder="Device or seating details"></label></div>
@@ -50,6 +65,7 @@
 <h2>How to play</h2>
 <ol><li><span>1</span><div><b>Return to the buoy.</b><p>Move your boat to the center launch buoy and hold it there briefly.</p></div></li><li><span>2</span><div><b>Head for the dock.</b><p>Move toward the dock that lights up. Try to go directly there. No need to be fast.</p></div></li><li><span>3</span><div><b>Deliver your cargo.</b><p>Keep going until the boat reaches the circular docking boundary. The crew will help if needed!</p></div></li></ol>
 <div class="guide-note"><span>☀</span><div><b>Enjoy the voyage.</b><p>There is no timer and you can pause or finish at any time. In some deliveries, the boat will briefly disappear into mist. Keep steering toward the dock.</p></div></div>
+<div><button type="button" class="ss-trigger" data-science-open aria-haspopup="dialog" aria-controls="scientificStrategy">Scientific Strategy</button><p class="muted" style="font-size:14px;margin:6px 0 0">For research participants, best read after playing; the explanation describes the changing-current task.</p></div>
 </div>
 </div>
 </section>
@@ -60,7 +76,7 @@
 <div class="controls"><span id="hint">Move into the center ring and hold briefly.</span><button id="skip" class="text-btn">Skip this delivery</button></div>
 </section>
 <section id="results" hidden class="screen">
-<div class="result-intro"><div class="eyebrow">BACK AT THE HARBOR</div><h1>Welcome back, Captain!</h1><p id="resultSub">Your voyage is complete. Thank you for playing!</p><button id="again" class="secondary">Plan another voyage</button></div>
+<div class="result-intro"><div class="eyebrow">BACK AT THE HARBOR</div><h1>Welcome back, Captain!</h1><p id="resultSub">Your voyage is complete. Thank you for playing!</p><button id="again" class="secondary">Plan another voyage</button> <button type="button" class="ss-trigger" data-science-open aria-haspopup="dialog" aria-controls="scientificStrategy">Scientific Strategy</button></div>
 <div class="result-grid"><div class="card"><h2>Your voyage</h2><div class="stat-grid"><div><span>Deliveries completed</span><strong id="rTrials">0</strong></div><div><span>Cargo docked directly</span><strong id="rHits">0</strong></div><div><span>Time on voyage</span><strong id="rTime">0m</strong></div></div><p id="practiceCount" class="muted"></p><p class="muted">The most important thing is taking part. This is a game prototype, not a clinical test or a health score.</p></div><div class="card"><h2>Share data with researchers</h2><p class="muted">Files are timestamped and saved only when you choose to download them.</p><div class="download"><div><b>Raw JSON</b><p>The full session: setup, movement traces, target positions, current changes, and trial results. Useful for research software.</p></div><button class="secondary" id="json">Export raw JSON</button></div><div class="download"><div><b>Tracking CSV</b><p>A spreadsheet-friendly table of recorded movement samples and trial details, for analysis in Excel, R or Python.</p></div><button class="secondary" id="csv">Export tracking CSV</button></div></div></div>
 <div class="card research">
 <h2>Movement replay</h2><p class="muted">Review the recorded path for any delivery. The gold line is the input movement; teal shows the boat's path. During mist trials, teal is reconstructed and was not visible to the player.</p>
@@ -77,5 +93,41 @@
 <footer>An independent, non-profit, family-created initiative. <span>Harbor Pilot · Research prototype v0.1</span></footer>
 </div>
 <script src="game.js"></script>
+
+<dialog id="scientificStrategy" aria-labelledby="ssTitle" aria-describedby="ssIntro">
+  <div class="ss-header"><h2 id="ssTitle">Scientific Strategy</h2><button type="button" class="ss-close" id="ssClose" autofocus>Close</button></div>
+  <p class="ss-game">Harbor Pilot</p>
+  <p class="ss-warning">If you are playing for research, consider reading these details after the voyage. Knowing the current-change strategy beforehand could influence how you steer.</p>
+  <p class="ss-focus">Motor adaptation: learning to compensate for altered movement feedback</p>
+  <p id="ssIntro">The cerebellum helps the brain recalibrate movement when actual movement differs from what was expected. Motor adaptation may be affected in cerebellar disorders. Harbor Pilot explores how a player adjusts steering in response to changing visual feedback, then whether that adjustment briefly persists after the change is removed.</p>
+  <h3>Experimental methodology</h3><p>Each delivery begins at the central buoy. When a dock is illuminated, the player moves the boat toward it. The game applies a controlled angular change to the displayed boat position around the buoy, not a physical wind or current simulation. An outward movement to a fixed distance ends the trial, so there is no speed bonus.</p><table class="ss-table"><thead><tr><th scope="col">Phase</th><th scope="col">Short</th><th scope="col">Extended</th></tr></thead><tbody><tr><td>Practice (normal)</td><td>4</td><td>4</td></tr><tr><td>Baseline (normal steering)</td><td>4</td><td>12</td></tr><tr><td>Adaptation (changing current)</td><td>12</td><td>32</td></tr><tr><td>Mist (no-feedback probes)</td><td>2</td><td>4</td></tr><tr><td>Washout (normal steering)</td><td>4</td><td>12</td></tr><tr><th scope="row">Research deliveries</th><th>22</th><th>60</th></tr></tbody></table><p>During adaptation, the visual rotation gradually increases to 20° (over 4 short or 8 extended trials) and then remains fixed. In mist trials, rotation is removed and the boat becomes hidden after movement starts, reducing visual corrections; the destination remains visible. Finally, normal visual feedback returns. The short voyage has fewer observations, so individual estimates may be noisier. Players can pause or end the voyage early.</p>
+  <h3>What researchers can measure</h3><ul><li><strong>Early movement heading:</strong> direction relative to the target when the input first crosses 30% of the launch-to-dock distance.</li><li><strong>Adaptation:</strong> change in absolute displayed heading error between the first and last four full-rotation deliveries.</li><li><strong>Aftereffect:</strong> direction of input movement in the mist trials, compared with baseline movement toward the same dock. A compensatory bias may indicate retained adaptation.</li><li><strong>Washout and movement data:</strong> raw and displayed cursor paths, endpoints, timing, target directions, rotation and feedback visibility allow researchers to examine how steering returns toward baseline.</li></ul>
+  <h3>How it complements the other games</h3><p>Harbor Pilot differs from the other games by introducing a standardized change in the mapping between input and displayed movement. Good docking accuracy alone does not establish adaptation. Mist aftereffects can reflect both learned recalibration and deliberate strategies; this protocol does not isolate them.</p>
+  <h3>Interpreting results</h3><p>These games are exploratory research prototypes, not diagnostic tests, validated biomarkers or measures of disease severity. Performance can also be influenced by eyesight and eye movements, other movement disorders, attention, fatigue, learning, device sensitivity, cursor smoothing, and display size. Keep the input device and its settings, hand, display and game protocol as consistent as possible when comparing sessions, and record any changes. Play comfortably, take breaks when needed, and stop whenever you want. Researchers would need to establish reliability, feasibility in A-T and sensitivity to change before using results to evaluate treatment or progression.</p>
+  <h3>Scientific background</h3><p>These publications provide context for the scientific rationale, not validation of this particular game.</p>
+  <ul class="ss-references"><li><a href="https://www.ncbi.nlm.nih.gov/books/NBK26468/" target="_blank" rel="noopener noreferrer">GeneReviews: Ataxia-Telangiectasia</a></li><li><a href="https://journals.physiology.org/doi/10.1152/jn.00266.2007" target="_blank" rel="noopener noreferrer">Tseng et al.: Sensory Prediction Errors Drive Cerebellum-Dependent Adaptation of Reaching</a></li></ul>
+</dialog>
+<script>
+(function(){
+  const dialog = document.getElementById('scientificStrategy');
+  const closer = document.getElementById('ssClose');
+  let opener = null;
+  document.querySelectorAll('[data-science-open]').forEach(button => button.addEventListener('click', () => {
+    opener = button;
+    dialog.scrollTop = 0;
+    if (typeof dialog.showModal === 'function') {
+      if (!dialog.open) dialog.showModal();
+    } else {
+      dialog.setAttribute('open', '');
+      closer.focus();
+    }
+  }));
+  closer.addEventListener('click', () => {
+    if (typeof dialog.close === 'function') dialog.close();
+    else { dialog.removeAttribute('open'); if (opener) opener.focus(); }
+  });
+  dialog.addEventListener('close', () => { if (opener) opener.focus({preventScroll:true}); });
+})();
+</script>
 </body>
 </html>
