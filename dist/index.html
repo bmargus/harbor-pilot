@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#092e39"><meta name="description" content="A friendly boat navigation game exploring motor adaptation."><title>Harbor Pilot</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+<header><div class="brand"><div class="brand-icon" aria-hidden="true">⚓</div><span>HARBOR <b>PILOT</b></span></div><span class="header-label">A-T family games</span></header>
+<main>
+<section id="setup" class="screen">
+<div class="intro">
+<div class="intro-copy">
+<div class="eyebrow"><span class="online-dot"></span> A NEW HARBOR ADVENTURE</div>
+<h1>Harbor<br><em>Pilot</em></h1>
+<p class="lede">You're the captain! Guide your boat to the illuminated docks, delivering supplies around a beautiful island harbor.</p>
+<p class="quiet">The currents may change along the way. Take your time and enjoy the journey.</p>
+<div class="pills"><span>◷ &nbsp; Play at your own pace</span><span>◎ &nbsp; No clicking needed</span></div>
+</div>
+<div class="hero-art" aria-hidden="true"><canvas id="hero" width="900" height="650"></canvas><div class="hero-caption"><span>THE ISLAND HARBOR</span><span>TRAINING WATERS</span></div></div>
+</div>
+<div class="setup-grid">
+<div class="card">
+<h2>Get ready to sail</h2>
+<p class="muted">Choose how you'll steer. People without A-T can help with the setup.</p>
+<div class="field-label">Steering device</div>
+<div class="choice-row" id="devices">
+<button type="button" class="choice selected" data-device="pointer" aria-pressed="true"><span class="choice-icon">◈</span><strong>Mouse / trackpad</strong><small>Move your pointer</small></button>
+<button type="button" class="choice" data-device="gamepad" aria-pressed="false"><span class="choice-icon">✥</span><strong>Joystick / controller</strong><small>Including adaptive controllers</small></button>
+<button type="button" class="choice" data-device="touch" aria-pressed="false"><span class="choice-icon">☝</span><strong>Touchscreen</strong><small>Drag with a finger</small></button>
+</div>
+<div id="controllerOptions" hidden>
+<div id="controllerStatus" class="notice" role="status">Connect your controller and press any button.</div>
+<div class="form-row"><label>Joystick axes<select id="axes"><option value="0">Left / Joystick A (0, 1)</option><option value="2">Right / Joystick B (2, 3)</option></select></label><label>Joystick dead zone<select id="deadzone"><option value="0.12">Standard</option><option value="0.06">Small</option><option value="0.2">Large</option></select></label></div>
+</div>
+<div class="form-row">
+<label>Voyage length<select id="mode"><option value="standard">Full voyage · 60 deliveries</option><option value="demo">Short tryout · 22 deliveries</option></select></label>
+<label>Dock setup<select id="reach"><option value="standard">Standard reach</option><option value="short">Short reach / larger dock</option></select></label>
+</div>
+<details><summary>Optional session details</summary>
+<div class="form-row"><label>Player code (optional)<input id="code" type="text" autocomplete="off" maxlength="60" placeholder="e.g. A102"></label><label>Hand used<select id="hand"><option value="unspecified">Not specified</option><option>Right</option><option>Left</option><option>Both</option><option>Other</option></select></label></div>
+<div class="form-row"><label>Current direction<select id="direction"><option value="1">Clockwise · standard</option><option value="-1">Counterclockwise</option></select></label><label>Notes (optional)<input id="notes" type="text" maxlength="180" placeholder="Device or seating details"></label></div>
+<small>Please avoid names or other identifying information. Use the same device and dock setup for repeat research sessions.</small>
+</details>
+<button class="primary" id="start">Start voyage <span aria-hidden="true">⚓</span></button>
+<p class="privacy">Movement data is recorded in this browser tab to help researchers study movement. Nothing is uploaded or shared automatically. You can choose to download the files after playing.</p>
+</div>
+<div class="card guide">
+<h2>How to play</h2>
+<ol><li><span>1</span><div><b>Return to the buoy.</b><p>Move your boat to the center launch buoy and hold it there briefly.</p></div></li><li><span>2</span><div><b>Head for the dock.</b><p>Move toward the dock that lights up. Try to go directly there. No need to be fast.</p></div></li><li><span>3</span><div><b>Deliver your cargo.</b><p>Keep going until the boat reaches the circular docking boundary. The crew will help if needed!</p></div></li></ol>
+<div class="guide-note"><span>☀</span><div><b>Enjoy the voyage.</b><p>There is no timer and you can pause or finish at any time. In some deliveries, the boat will briefly disappear into mist. Keep steering toward the dock.</p></div></div>
+</div>
+</div>
+</section>
+<section id="play" hidden class="screen">
+<div class="play-top"><div><div class="eyebrow" id="voyageLabel">YOUR VOYAGE</div><h2 id="mission">Return to the launch buoy</h2></div><div class="actions"><button id="pause" class="secondary">Pause</button><button id="finish" class="secondary">Finish early</button></div></div>
+<div class="progress-row"><span id="progressText">Practice · 1 of 4</span><div class="progress-track"><div id="progressFill"></div></div><span id="cargoText">0 deliveries</span></div>
+<div class="stage-wrap"><canvas id="game" tabindex="0" aria-label="Harbor navigation area. Use the selected steering device to guide the boat to the illuminated dock."></canvas><div id="pauseOverlay" hidden><div class="modal"><h2>Taking a break</h2><p id="pauseReason">Resume whenever you're ready.</p><button id="resume" class="primary">Resume voyage</button><button id="pausedFinish" class="secondary">Finish and see results</button></div></div></div>
+<div class="controls"><span id="hint">Move into the center ring and hold briefly.</span><button id="skip" class="text-btn">Skip this delivery</button></div>
+</section>
+<section id="results" hidden class="screen">
+<div class="result-intro"><div class="eyebrow">BACK AT THE HARBOR</div><h1>Welcome back, Captain!</h1><p id="resultSub">Your voyage is complete. Thank you for playing!</p><button id="again" class="secondary">Plan another voyage</button></div>
+<div class="result-grid"><div class="card"><h2>Your voyage</h2><div class="stat-grid"><div><span>Deliveries completed</span><strong id="rTrials">0</strong></div><div><span>Cargo docked directly</span><strong id="rHits">0</strong></div><div><span>Time on voyage</span><strong id="rTime">0m</strong></div></div><p id="practiceCount" class="muted"></p><p class="muted">The most important thing is taking part. This is a game prototype, not a clinical test or a health score.</p></div><div class="card"><h2>Share data with researchers</h2><p class="muted">Files are timestamped and saved only when you choose to download them.</p><div class="download"><div><b>Raw JSON</b><p>The full session: setup, movement traces, target positions, current changes, and trial results. Useful for research software.</p></div><button class="secondary" id="json">Export raw JSON</button></div><div class="download"><div><b>Tracking CSV</b><p>A spreadsheet-friendly table of recorded movement samples and trial details, for analysis in Excel, R or Python.</p></div><button class="secondary" id="csv">Export tracking CSV</button></div></div></div>
+<div class="card research">
+<h2>Movement replay</h2><p class="muted">Review the recorded path for any delivery. The gold line is the input movement; teal shows the boat's path. During mist trials, teal is reconstructed and was not visible to the player.</p>
+<div class="replay-tools"><label>Delivery<select id="trialSelect"></select></label><button class="secondary" id="replayToggle">Play replay</button><label class="scrub">Time<input type="range" id="scrub" min="0" max="1000" value="1000" step="1"></label></div>
+<canvas id="replay" aria-label="Recorded raw input and boat paths"></canvas><div class="legend"><span class="gold">● Input path</span><span class="cyan">● Boat path</span><span id="replayMeta"></span></div>
+</div>
+<details class="card research" id="research"><summary>Research view: motor adaptation</summary><p class="muted">These experimental measures are for exploratory research only. They have not been validated in A-T and are not diagnostic. Interpret results in relation to device, reach, fatigue and strategy.</p>
+<div class="stat-grid measures"><div><span>Early current error</span><strong id="earlyError">—</strong><small>First 4 full-rotation trials</small></div><div><span>Late current error</span><strong id="lateError">—</strong><small>Last 4 full-rotation trials</small></div><div><span>Mist aftereffect</span><strong id="aftereffect">—</strong><small>Mean input heading minus matched baseline</small></div></div>
+<div class="chart-wrap"><canvas id="chart" aria-label="Trial-by-trial initial direction error chart"></canvas></div><div class="legend"><span class="gold">● Input heading error</span><span class="cyan">● Boat heading error</span><span>Dashed line: zero error</span></div><p id="researchNote" class="muted"></p>
+<h3>Experimental design</h3><p id="protocolText" class="muted"></p><p class="muted">The simulated current is a pure angular rotation of the position vector around the launch buoy. Heading is measured as the player first crosses 30% of target distance. Ending at a fixed radius makes endpoints comparable; no speed bonus or adaptive difficulty changes the protocol. Mist probes remove visual cursor feedback after movement begins, but cannot by themselves separate implicit learning from deliberate strategy.</p>
+</details>
+</section>
+</main>
+<footer>An independent, non-profit, family-created initiative. <span>Harbor Pilot · Research prototype v0.1</span></footer>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
