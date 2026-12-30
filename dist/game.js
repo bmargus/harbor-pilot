@@ -98,11 +98,9 @@ world(c,canvas);water(c);const r=reach.r;pc(c,CX,CY,r,null,'#c8f9ec26',1.3);for(
 pc(c,CX,CY,reach.home+9,homeActive?'#79f0c526':'#71dada14',homeActive?'#8fffe4b0':'#a3fff14d',homeActive?2.5:1.5);pc(c,CX,CY,reach.home,homeActive?'#79f0c555':'#063f50aa',homeActive?'#8fffe4':'#b4ffec',homeActive?4:2.4);pc(c,CX,CY,5,homeActive?'#d8fff2':'#fff4b9');c.fillStyle=homeActive?'#e8fff8':'#e3fcf0be';c.textAlign='center';c.font='bold 13px system-ui';c.fillText('LAUNCH BUOY',CX,CY+reach.home+24);
 if(fog){c.fillStyle='#b3d4e124';c.fillRect(0,0,W,H);}
 }
-function getPad(){let pads=[];try{pads=Array.from(navigator.getGamepads?.()||[]).filter(Boolean)}catch{}return pads.find(p=>p.index===gpId)||pads[0]||null}
-function padSettings(p){if(!p)return null;let i=Number($('axes').value),x=p.axes[i],y=p.axes[i+1];if(!Number.isFinite(x)||!Number.isFinite(y))return null;let z=+($('deadzone').value),r=Math.hypot(x,y),q=r>z?clamp((r-z)/(1-z),0,1)/r:0;return {id:p.id,index:p.index,rawX:x,rawY:y,x:x*q,y:y*q}}
-function updatePadStatus(){if(device!=='gamepad')return;let p=getPad(),s=padSettings(p);$('controllerStatus').textContent=!p?'Connect your controller and press any button.':!s?'Controller connected, but the selected axes are unavailable. Choose different axes.':'Controller connected · move joystick to verify: '+s.rawX.toFixed(2)+', '+s.rawY.toFixed(2);$('start').disabled=!s}
-setInterval(()=>{if(!running&&!$('setup').hidden)updatePadStatus()},250);
-$('devices').addEventListener('click',e=>{let b=e.target.closest('button[data-device]');if(!b)return;device=b.dataset.device;for(const btn of $('devices').querySelectorAll('button')){let active=btn===b;btn.classList.toggle('selected',active);btn.setAttribute('aria-pressed',active)}$('controllerOptions').hidden=device!=='gamepad';$('start').disabled=false;updatePadStatus()});
+// Controller settings are frozen in the session rather than read from controls during a trial.
+function getPad(){const cfg=session?.config?.controllerSettings;return inputControls.listPads().find(p=>p.index===gpId&&(!cfg||(p.id||('Controller '+(p.index+1)))===cfg.id))||null}
+function padSettings(p){const cfg=session?.config?.controllerSettings;if(!p||!cfg)return null;let i=cfg.axes[0],x=p.axes[i],y=p.axes[i+1];if(!Number.isFinite(x)||!Number.isFinite(y))return null;let z=cfg.deadzone,r=Math.hypot(x,y),q=r>z?clamp((r-z)/(1-z),0,1)/r:0;return {id:cfg.id,index:p.index,rawX:x,rawY:y,x:x*q,y:y*q}}
 function makePlan(mode,sign){
 const p=[],add=(phase,n,rotation,visible=true)=>{for(let j=0;j<n;j++){let phaseOffset=({practice:0,baseline:1,adaptation:3,aftereffect_probe:5,washout:7})[phase];let a=DIRECTIONS[ORDERS[(Math.floor(j/4)+phaseOffset)%ORDERS.length][j%4]];p.push({phase,targetAngleDeg:a,rotationDeg:sign*(typeof rotation==='function'?rotation(j):rotation),feedbackVisible:visible,phaseTrial:j+1,planIndex:p.length+1})}};
 add('practice',4,0);if(mode==='standard'){add('baseline',12,0);add('adaptation',32,j=>Math.min(20,(j+1)*2.5));add('aftereffect_probe',4,0,false);add('washout',12,0)}else{add('baseline',4,0);add('adaptation',12,j=>Math.min(20,(j+1)*5));add('aftereffect_probe',2,0,false);add('washout',4,0)}return p
@@ -110,12 +108,12 @@ add('practice',4,0);if(mode==='standard'){add('baseline',12,0);add('adaptation',
 function nowMs(t=performance.now()){return t-session.perfOrigin}
 function iso(t){return new Date(session.epochOrigin+t).toISOString()}
 function start(){
-const p=getPad(),pad=padSettings(p);if(device==='gamepad'&&!pad){updatePadStatus();return}
+const inputSnapshot=inputControls.snapshot();if(!inputSnapshot)return;device=inputSnapshot.inputMode;
 prepareSound();
 const mode=$('mode').value,sign=+$('direction').value,reach=$('reach').value;
 plan=makePlan(mode,sign);let epoch=Date.now(),perf=performance.now();
-session={schemaVersion:'harbor-pilot-0.1.0',sessionId:globalThis.crypto?.randomUUID?.()||('hp-'+epoch+'-'+Math.random().toString(16).slice(2)),startedAt:new Date(epoch).toISOString(),epochOrigin:epoch,perfOrigin:perf,finishedAt:null,config:{mode,reach,device,soundEffectsEnabled:fxEnabled,hand:$('hand').value,participantCode:$('code').value.trim(),notes:$('notes').value.trim(),currentDirection:sign===1?'clockwise':'counterclockwise',rotationSign:sign,rotationMaxDeg:20,joystickAxes:+$('axes').value,joystickDeadzone:+$('deadzone').value,joystickSpeedWorldUnitsPerSecond:360,controllerId:device==='gamepad'?pad.id:null,logicalWidth:W,logicalHeight:H,reachDistance:reach==='short'?155:232,dockRadius:reach==='short'?38:33,homeRadius:reach==='short'?29:22,homeHoldMs:350,headingRadiusFraction:.30,movementOnsetDisplacement:6,devicePixelRatio:devicePixelRatio||1,screenCssWidth:screen.width,screenCssHeight:screen.height,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,browser:navigator.userAgent},protocol:plan.map(x=>({...x})),trials:[],events:[],completion:null};
-gpId=device==='gamepad'?pad.index:null;index=0;state='home';running=true;paused=false;input={x:CX,y:CY,known:device==='gamepad'};lastFrame=0;setScreen('play');sizeCanvas(game);nextTrial();requestAnimationFrame(tick)
+session={schemaVersion:'harbor-pilot-0.1.0',sessionId:globalThis.crypto?.randomUUID?.()||('hp-'+epoch+'-'+Math.random().toString(16).slice(2)),startedAt:new Date(epoch).toISOString(),epochOrigin:epoch,perfOrigin:perf,finishedAt:null,config:{mode,reach,device,...inputSnapshot,soundEffectsEnabled:fxEnabled,hand:$('hand').value,participantCode:$('code').value.trim(),notes:$('notes').value.trim(),currentDirection:sign===1?'clockwise':'counterclockwise',rotationSign:sign,rotationMaxDeg:20,joystickAxes:inputSnapshot.controllerSettings?.axes[0]??null,joystickDeadzone:inputSnapshot.controllerSettings?.deadzone??null,joystickSpeedWorldUnitsPerSecond:inputSnapshot.controllerSettings?.speedWorldUnitsPerSecond??null,controllerId:inputSnapshot.controllerSettings?.id??null,logicalWidth:W,logicalHeight:H,reachDistance:reach==='short'?155:232,dockRadius:reach==='short'?38:33,homeRadius:reach==='short'?29:22,homeHoldMs:350,headingRadiusFraction:.30,movementOnsetDisplacement:6,devicePixelRatio:devicePixelRatio||1,screenCssWidth:screen.width,screenCssHeight:screen.height,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,browser:navigator.userAgent},protocol:plan.map(x=>({...x})),trials:[],events:[],completion:null};
+gpId=inputSnapshot.controllerSettings?.index??null;index=0;state='home';running=true;paused=false;input={x:CX,y:CY,known:device==='gamepad'};lastFrame=0;setScreen('play');sizeCanvas(game);nextTrial();requestAnimationFrame(tick)
 }
 $('start').onclick=start;
 function nextTrial(){
@@ -171,20 +169,20 @@ if(!trial||state==='feedback'||trial.status!=='pending')return;trial.status=stat
 }
 function getPointer(e){const b=game.getBoundingClientRect();return{x:clamp((e.clientX-b.left)/b.width*W,0,W),y:clamp((e.clientY-b.top)/b.height*H,0,H),known:true}}
 function pointer(e){
-if(!running||paused||device==='gamepad')return;if(device==='pointer'&&e.pointerType==='touch'||device==='touch'&&e.pointerType!=='touch')return;
+if(!running||paused||!acceptsPointer(session.config,e))return;
 if(device==='touch'&&e.type==='pointermove'&&!e.buttons&&!game.hasPointerCapture(e.pointerId))return;
 input=getPointer(e);if(state==='home'&&dist(input.x-CX,input.y-CY)>currentReach().home)hold=0;
 if(state==='ready'||state==='moving')capture(performance.now(),'pointer',e)
 }
-game.addEventListener('pointermove',pointer);game.addEventListener('pointerdown',e=>{if(device==='touch'&&e.pointerType==='touch'){e.preventDefault();game.setPointerCapture(e.pointerId)}pointer(e)});game.addEventListener('pointerup',e=>{if(device==='touch'&&e.pointerType==='touch'){if(game.hasPointerCapture(e.pointerId))game.releasePointerCapture(e.pointerId);if(running&&!paused&&['ready','moving'].includes(state)){abortTrial('touch_released');nextTrial()}input.known=false}});
-game.addEventListener('pointercancel',()=>{if(running&&!paused)pause('Input was interrupted. The current delivery will restart.')});
+game.addEventListener('pointermove',pointer);game.addEventListener('pointerdown',e=>{if(device==='touch'&&e.pointerType==='touch'&&e.isPrimary!==false){e.preventDefault();game.setPointerCapture(e.pointerId)}pointer(e)});game.addEventListener('pointerup',e=>{if(device==='touch'&&e.pointerType==='touch'&&e.isPrimary!==false){if(game.hasPointerCapture(e.pointerId))game.releasePointerCapture(e.pointerId);if(running&&!paused&&['ready','moving'].includes(state)){abortTrial('touch_released');nextTrial()}input.known=false}});
+game.addEventListener('pointercancel',e=>{if(running&&!paused&&acceptsPointer(session.config,e))pause('Input was interrupted. The current delivery will restart.')});
 game.addEventListener('pointerleave',()=>{if(device==='pointer'&&running&&!paused&&state==='home'){input.known=false;hold=0}});
 function tick(t){
 if(!running)return;let dt=lastFrame?clamp(t-lastFrame,0,50):0;lastFrame=t;
 if(!paused){
 sizeCanvas(game);
 if(device==='gamepad'){
-let p=getPad(),s=padSettings(p);if(!s||p.index!==gpId){pause('Controller disconnected. Reconnect it and resume.')}else{gamepadLast=s;input.known=true;if(state==='home'){input.x=CX;input.y=CY;if(Math.hypot(s.x,s.y)>.035)hold=0}else if(state==='ready'||state==='moving'){input.x=clamp(input.x+s.x*360*dt/1000,0,W);input.y=clamp(input.y+s.y*360*dt/1000,0,H)}}
+let p=getPad(),s=padSettings(p);if(!s||p.index!==gpId){pause('Controller disconnected. Reconnect it and resume.')}else{gamepadLast=s;input.known=true;if(state==='home'){input.x=CX;input.y=CY;if(Math.hypot(s.x,s.y)>.035)hold=0}else if(state==='ready'||state==='moving'){input.x=clamp(input.x+s.x*session.config.joystickSpeedWorldUnitsPerSecond*dt/1000,0,W);input.y=clamp(input.y+s.y*session.config.joystickSpeedWorldUnitsPerSecond*dt/1000,0,H)}}
 }
 if(!paused){
 if(state==='home'){
@@ -208,7 +206,7 @@ if(state==='feedback'&&feedback?.mist){ctx.fillStyle='#143e49d0';ctx.fillRect(CX
 function pause(reason='Resume whenever you’re ready.'){
 if(!running||paused)return;paused=true;session.events.push({type:'pause',timeMs:round(nowMs()),at:stamp(),reason,planIndex:index+1});if(state!=='feedback')abortTrial('interrupted');$('pauseReason').textContent=reason;$('pauseOverlay').hidden=false;$('pause').disabled=true;$('skip').disabled=true
 }
-function resume(){if(!paused)return;prepareSound();if(device==='gamepad'){let p=getPad();if(!padSettings(p)){$('pauseReason').textContent='Reconnect the controller to resume.';return}gpId=p.index;session.events.push({type:'controller_resumed',id:p.id,at:stamp(),timeMs:round(nowMs())})}paused=false;$('pauseOverlay').hidden=true;$('pause').disabled=false;session.events.push({type:'resume',timeMs:round(nowMs()),at:stamp()});if(state==='feedback')index++;nextTrial()}
+function resume(){if(!paused)return;prepareSound();if(device==='gamepad'){let cfg=session.config.controllerSettings,p=getPad()||inputControls.listPads().find(q=>(q.id||('Controller '+(q.index+1)))===cfg.id);if(!padSettings(p)){$('pauseReason').textContent='Reconnect the controller to resume.';return}gpId=p.index;session.events.push({type:'controller_resumed',id:p.id,index:p.index,at:stamp(),timeMs:round(nowMs())})}paused=false;$('pauseOverlay').hidden=true;$('pause').disabled=false;session.events.push({type:'resume',timeMs:round(nowMs()),at:stamp()});if(state==='feedback')index++;nextTrial()}
 $('pause').onclick=()=>pause();$('resume').onclick=resume;$('finish').onclick=()=>finish('ended_early');$('pausedFinish').onclick=()=>finish('ended_early');$('skip').onclick=()=>{if(!running||paused||state==='feedback')return;abortTrial('skipped');index++;nextTrial()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused)pause('The game was hidden. The current delivery will restart.')});
 window.addEventListener('blur',()=>{if(running&&!paused)pause('The game lost focus. The current delivery will restart.')});
@@ -259,12 +257,94 @@ c.fillStyle='#a7c7cc';c.textAlign='center';c.fillText('Delivery number',w/2,h-8*
 }
 $('research').addEventListener('toggle',()=>{if($('research').open)requestAnimationFrame(drawChart)});
 window.addEventListener('resize',()=>{if(running&&!paused&&trial&&['ready','moving'].includes(state)){pause('The display size changed. The current delivery will restart.')}if(!running&&session&&!$('results').hidden){drawReplay(replayPos);drawChart()}});
-$('again').onclick=()=>{replayPlaying=false;setScreen('setup');session=null;updatePadStatus()};
+$('again').onclick=()=>{replayPlaying=false;setScreen('setup');session=null;inputControls.refresh()};
 function download(content,type,ext){let b=new Blob([content],{type}),url=URL.createObjectURL(b),a=document.createElement('a');a.href=url;a.download='harbor-pilot_'+session.startedAt.replace(/[:.]/g,'-')+'_'+session.sessionId.slice(0,8)+'.'+ext;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)}
 $('json').onclick=()=>{const {perfOrigin,epochOrigin,...data}=session;download(JSON.stringify({...data,exportedAt:stamp(),coordinateConvention:'Origin top-left; x right; y down. Angles in clockwise degrees. Coordinates in logical canvas units. timeMs relative to session startedAt.'},null,2),'application/json','json')};
 function csvEscape(x){if(x===null||x===undefined)return '';let s=String(x);if(typeof x==='string'&&/^[=+\-@\t\r]/.test(s))s="'"+s;return /[",\n\r]/.test(s)?'"'+s.replaceAll('"','""')+'"':s}
 $('csv').onclick=()=>{
-const cols=['schema_version','session_id','session_started_utc','session_finished_utc','participant_code','mode','device','hand','reach','current_direction','reach_distance','dock_radius','attempt_id','plan_index','phase','phase_trial','trial_status','target_angle_deg','rotation_deg','feedback_visible','target_x','target_y','trial_created_utc','target_shown_utc','movement_onset_utc','trial_end_utc','sample_session_ms','sample_utc','sample_source','state','raw_x','raw_y','boat_x','boat_y','boat_visible','client_x','client_y','pointer_type','pointer_buttons','pointer_event_timestamp','axis_x','axis_y','canvas_css_width','canvas_css_height','canvas_left','canvas_top','device_pixel_ratio','raw_heading_error_deg','display_heading_error_deg','raw_endpoint_error_deg','display_endpoint_error_deg','endpoint_distance_error','movement_time_ms','reaction_time_ms','path_length','direct_dock','sound_effects_enabled'];
-let rows=[cols.join(',')];for(const t of session.trials){let cfg=session.config,m=t.metrics;for(const s of t.samples.length?t.samples:[{}]){let vals=[session.schemaVersion,session.sessionId,session.startedAt,session.finishedAt,cfg.participantCode,cfg.mode,cfg.device,cfg.hand,cfg.reach,cfg.currentDirection,cfg.reachDistance,cfg.dockRadius,t.attemptId,t.planIndex,t.phase,t.phaseTrial,t.status,t.targetAngleDeg,t.rotationDeg,t.feedbackVisible,t.targetX,t.targetY,t.trialCreatedAt,t.targetShownAt,t.movementOnsetAt,t.endAt,s.timeMs,s.timeMs!=null?iso(s.timeMs):null,s.source,s.state,s.rawX,s.rawY,s.boatX,s.boatY,s.boatVisible,s.clientX,s.clientY,s.pointerType,s.buttons,s.eventTimeStamp,s.axisX,s.axisY,s.canvasCssWidth,s.canvasCssHeight,s.canvasLeft,s.canvasTop,cfg.devicePixelRatio,m.rawHeadingErrorDeg,m.displayHeadingErrorDeg,m.rawEndpointErrorDeg,m.displayEndpointErrorDeg,m.endpointDistanceError,m.movementTimeMs,m.reactionTimeMs,m.pathLength,m.directDock,cfg.soundEffectsEnabled];rows.push(vals.map(csvEscape).join(','))}}
+const cols=['schema_version','session_id','session_started_utc','session_finished_utc','participant_code','mode','device','hand','reach','current_direction','reach_distance','dock_radius','attempt_id','plan_index','phase','phase_trial','trial_status','target_angle_deg','rotation_deg','feedback_visible','target_x','target_y','trial_created_utc','target_shown_utc','movement_onset_utc','trial_end_utc','sample_session_ms','sample_utc','sample_source','state','raw_x','raw_y','boat_x','boat_y','boat_visible','client_x','client_y','pointer_type','pointer_buttons','pointer_event_timestamp','axis_x','axis_y','canvas_css_width','canvas_css_height','canvas_left','canvas_top','device_pixel_ratio','raw_heading_error_deg','display_heading_error_deg','raw_endpoint_error_deg','display_endpoint_error_deg','endpoint_distance_error','movement_time_ms','reaction_time_ms','path_length','direct_dock','sound_effects_enabled',...controlMetaColumns];
+let rows=[cols.join(',')];for(const t of session.trials){let cfg=session.config,m=t.metrics;for(const s of t.samples.length?t.samples:[{}]){let vals=[session.schemaVersion,session.sessionId,session.startedAt,session.finishedAt,cfg.participantCode,cfg.mode,cfg.device,cfg.hand,cfg.reach,cfg.currentDirection,cfg.reachDistance,cfg.dockRadius,t.attemptId,t.planIndex,t.phase,t.phaseTrial,t.status,t.targetAngleDeg,t.rotationDeg,t.feedbackVisible,t.targetX,t.targetY,t.trialCreatedAt,t.targetShownAt,t.movementOnsetAt,t.endAt,s.timeMs,s.timeMs!=null?iso(s.timeMs):null,s.source,s.state,s.rawX,s.rawY,s.boatX,s.boatY,s.boatVisible,s.clientX,s.clientY,s.pointerType,s.buttons,s.eventTimeStamp,s.axisX,s.axisY,s.canvasCssWidth,s.canvasCssHeight,s.canvasLeft,s.canvasTop,cfg.devicePixelRatio,m.rawHeadingErrorDeg,m.displayHeadingErrorDeg,m.rawEndpointErrorDeg,m.displayEndpointErrorDeg,m.endpointDistanceError,m.movementTimeMs,m.reactionTimeMs,m.pathLength,m.directDock,cfg.soundEffectsEnabled,...controlMetaValues(cfg)];rows.push(vals.map(csvEscape).join(','))}}
 download(rows.join('\r\n'),'text/csv;charset=utf-8','csv')
 };
+
+// Shared A-T Motion Games device setup and controller-to-cursor mapping.
+// The selected device and settings are frozen at session start.
+function makeInputControls(requiresAction){
+  const el=id=>document.getElementById(id), select=el('device'), panel=el('controllerOptions'), picker=el('controllerPicker'), axis=el('axes'), dead=el('deadzone'), speed=el('joystickSpeed'), action=el('actionButton'), status=el('controllerStatus');
+  const mode=()=>select.value==='Joystick / adaptive controller'?'gamepad':select.value==='Touchscreen'?'touch':'pointer';
+  const listPads=()=>{try{return Array.from(navigator.getGamepads?.()||[]).filter(p=>p&&p.connected!==false)}catch{return []}};
+  const label=p=>p.id||('Controller '+(p.index+1));
+  function refresh(){
+    const m=mode();panel.hidden=m!=='gamepad';
+    if(m!=='gamepad'){el('start').disabled=false;return}
+    const pads=listPads(), selected=picker.value, keys=pads.map(p=>String(p.index));
+    if(Array.from(picker.options).map(o=>o.value).join(',')!==keys.join(',')){
+      picker.replaceChildren(...pads.map(p=>new Option(label(p),String(p.index))));
+      if(keys.includes(selected))picker.value=selected;
+    }
+    const p=pads.find(p=>String(p.index)===picker.value), i=Number(axis.value), b=Number(action?.value||0);
+    const valid=!!p&&Number.isFinite(p.axes[i])&&Number.isFinite(p.axes[i+1])&&(!requiresAction||!!p.buttons[b]);
+    el('start').disabled=!valid;
+    const pressed=p?Array.from(p.buttons).map((b,i)=>b.pressed?i+1:null).filter(i=>i!==null):[];
+    const reading=!p?'Connect your controller, then press any button. If it is not detected, try a browser that supports gamepads.':!valid?'Controller detected. Choose a joystick axis pair and'+(requiresAction?' a button that are available.':' make sure both axes are available.'):'Controller connected. Move the joystick to test: '+p.axes[i].toFixed(2)+', '+p.axes[i+1].toFixed(2)+(requiresAction?' · Pressed buttons: '+(pressed.join(', ')||'none'):'');
+    if(status.textContent!==reading)status.textContent=reading;
+  }
+  function snapshot(){
+    refresh();
+    const inputMode=mode(), p=listPads().find(p=>String(p.index)===picker.value), base={inputDevice:select.value,inputMode,deviceNotes:el('deviceNotes').value.trim(),controllerSettings:null};
+    if(inputMode!=='gamepad')return base;
+    if(!p||el('start').disabled)return null;
+    return {...base,controllerSettings:{id:label(p),index:p.index,axes:[Number(axis.value),Number(axis.value)+1],deadzone:Number(dead.value),speedWorldUnitsPerSecond:Number(speed.value),actionButtonIndex:requiresAction?Number(action.value):null}};
+  }
+  if(window.matchMedia?.('(pointer: coarse)').matches&&navigator.maxTouchPoints>0)select.value='Touchscreen';
+  select.addEventListener('change',refresh);for(const x of [picker,axis,dead,speed,action])x?.addEventListener('change',refresh);
+  window.addEventListener('gamepadconnected',refresh);window.addEventListener('gamepaddisconnected',refresh);
+  setInterval(()=>{if(el('intro')&&!el('intro').hidden||el('setup')&&!el('setup').hidden)refresh()},200);
+  refresh();
+  return {snapshot,refresh,listPads};
+}
+const controlMetaColumns=['input_device','input_mode','device_notes','controller_id','joystick_axes','joystick_deadzone','joystick_speed_world_units_per_second','action_button_index'];
+function controlMetaValues(s){const a=s.controllerSettings;return [s.inputDevice,s.inputMode,s.deviceNotes,a?.id,a?.axes.join('/'),a?.deadzone,a?.speedWorldUnitsPerSecond,a?.actionButtonIndex]}
+
+// Cursor mode: same canvas coordinates as mouse input. No assistance, target snapping or aim filtering.
+// Action inputs are triggered on the selected button's rising edge only.
+function makeGamepadCursor(controls){
+  let cfg=null,lastTime=0,x=0,y=0,previousButton=false;
+  function reset(settings,w,h,t){
+    cfg=settings; x=w/2;y=h/2;lastTime=t;
+    const pad=settings&&getPad();
+    previousButton=!!pad&&cfg.actionButtonIndex!==null&&!!pad.buttons[cfg.actionButtonIndex]?.pressed;
+  }
+  function getPad(){return controls.listPads().find(p=>p.index===cfg.index&&(p.id||('Controller '+(p.index+1)))===cfg.id)}
+  function poll(t,w,h){
+    if(!cfg)return null;
+    const p=getPad(), ai=cfg.axes[0],rawX=p?.axes[ai],rawY=p?.axes[ai+1],button=cfg.actionButtonIndex===null?null:p?.buttons[cfg.actionButtonIndex];
+    if(!p||!Number.isFinite(rawX)||!Number.isFinite(rawY)||(cfg.actionButtonIndex!==null&&!button))return {disconnected:true};
+    const dt=Math.max(0,Math.min(50,t-lastTime))/1000;lastTime=t;
+    const r=Math.hypot(rawX,rawY),gain=r>cfg.deadzone?Math.min(1,(r-cfg.deadzone)/(1-cfg.deadzone))/r:0;
+    x=Math.max(0,Math.min(w,x+rawX*gain*cfg.speedWorldUnitsPerSecond*dt));
+    y=Math.max(0,Math.min(h,y+rawY*gain*cfg.speedWorldUnitsPerSecond*dt));
+    const pressed=!!button?.pressed,click=pressed&&!previousButton;previousButton=pressed;
+    return {x,y,rawX,rawY,pressed,click};
+  }
+  function draw(ctx){
+    if(!cfg)return;
+    ctx.save();ctx.translate(x,y);ctx.lineCap='round';
+    for(const [stroke,width] of [['#071625',5],['#fff4b5',2.5]]){
+      ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.beginPath();ctx.arc(0,0,12,0,Math.PI*2);
+      ctx.moveTo(-19,0);ctx.lineTo(-9,0);ctx.moveTo(9,0);ctx.lineTo(19,0);
+      ctx.moveTo(0,-19);ctx.lineTo(0,-9);ctx.moveTo(0,9);ctx.lineTo(0,19);ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // Reuse the original pointer event processing path without dispatching OS events.
+  function pointerSample(q,canvas,w,h,t){
+    const r=canvas.getBoundingClientRect();
+    return {clientX:r.left+q.x*r.width/w,clientY:r.top+q.y*r.height/h,timeStamp:t,pointerType:'gamepad',button:0,axisX:q.rawX,axisY:q.rawY,actionPressed:q.pressed,preventDefault(){}};
+  }
+  return {reset,poll,draw,pointerSample};
+}
+function acceptsPointer(s,e){return !!s&&s.inputMode!=='gamepad'&&e.isPrimary!==false&&(s.inputMode==='touch'?e.pointerType==='touch':e.pointerType!=='touch')}
+function gamepadSampleMeta(e){return e.pointerType==='gamepad'?{axisX:e.axisX,axisY:e.axisY,actionPressed:e.actionPressed}:{}}
+
+const inputControls=makeInputControls(false);
