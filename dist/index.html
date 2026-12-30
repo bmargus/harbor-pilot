@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#092e39"><meta name="description" content="A friendly boat navigation game exploring motor adaptation."><title>Harbor Pilot</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=input-1">
 <style>
 /* Optional, results-safe scientific explanation. */
 .ss-trigger{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 16px;margin:10px 0 0;border:1px solid #64e8c5;border-radius:10px;background:transparent;color:#64e8c5;font:inherit;font-size:16px;font-weight:700;cursor:pointer;text-decoration:none}
@@ -44,16 +44,19 @@
 <div class="card">
 <h2>Get ready to sail</h2>
 <p class="muted">Choose how you'll steer. People without A-T can help with the setup.</p>
-<div class="field-label">Steering device</div>
-<div class="choice-row" id="devices">
-<button type="button" class="choice selected" data-device="pointer" aria-pressed="true"><span class="choice-icon">◈</span><strong>Mouse / trackpad</strong><small>Move your pointer</small></button>
-<button type="button" class="choice" data-device="gamepad" aria-pressed="false"><span class="choice-icon">✥</span><strong>Joystick / controller</strong><small>Including adaptive controllers</small></button>
-<button type="button" class="choice" data-device="touch" aria-pressed="false"><span class="choice-icon">☝</span><strong>Touchscreen</strong><small>Drag with a finger</small></button>
-</div>
-<div id="controllerOptions" hidden>
-<div id="controllerStatus" class="notice" role="status">Connect your controller and press any button.</div>
-<div class="form-row"><label>Joystick axes<select id="axes"><option value="0">Left / Joystick A (0, 1)</option><option value="2">Right / Joystick B (2, 3)</option></select></label><label>Joystick dead zone<select id="deadzone"><option value="0.12">Standard</option><option value="0.06">Small</option><option value="0.2">Large</option></select></label></div>
-</div>
+<label>Input device<select id="device"><option>Mouse</option><option>Trackpad</option><option>Trackball</option><option>Touchscreen</option><option>Joystick / adaptive controller</option><option>Other pointing device</option></select></label>
+      <div class="input-controller" id="controllerOptions" hidden>
+        <label>Connected controller<select id="controllerPicker"></select></label>
+        <div class="input-settings">
+          <label>Joystick axes<select id="axes"><option value="0">Left / Joystick A (0, 1)</option><option value="2">Right / Joystick B (2, 3)</option></select></label>
+          <label>Joystick dead zone<select id="deadzone"><option value="0.12">Standard (12%)</option><option value="0.06">Small (6%)</option><option value="0.2">Large (20%)</option></select></label>
+          <label>Cursor speed<select id="joystickSpeed"><option value="240">Slow</option><option value="360" selected>Standard</option><option value="540">Fast</option></select></label>
+          
+        </div>
+        <p id="controllerStatus" class="input-status">Connect your controller, then press any button.</p>
+        <p class="input-tip">Move your joystick to test the axes. No action button is needed. Keep the same settings in future research sessions.</p>
+      </div>
+      <label>Device / settings notes (optional)<input id="deviceNotes" maxlength="180" placeholder="E.g. joystick model or sensitivity settings"></label>
 <div class="form-row">
 <label>Voyage length<select id="mode"><option value="demo" selected>Short voyage · 22 deliveries (recommended)</option><option value="standard">Extended research voyage · 60 deliveries</option></select></label>
 <label>Dock setup<select id="reach"><option value="standard">Standard reach</option><option value="short">Short reach / larger dock</option></select></label>
@@ -99,7 +102,7 @@
 </main>
 <footer>An independent, non-profit, family-created initiative. <span>Harbor Pilot · Research prototype v0.1</span></footer>
 </div>
-<script src="game.js?v=sound-1"></script>
+<script src="game.js?v=input-1"></script>
 
 <dialog id="scientificStrategy" aria-labelledby="ssTitle" aria-describedby="ssIntro">
   <div class="ss-header"><h2 id="ssTitle">Scientific Strategy</h2><button type="button" class="ss-close" id="ssClose" autofocus>Close</button></div>
@@ -138,3 +141,4 @@
 </script>
 </body>
 </html>
+
