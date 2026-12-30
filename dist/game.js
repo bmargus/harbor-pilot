@@ -6,6 +6,50 @@ const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null, stamp=()=>new Date(
 const pc=(c,x,y,r,fill,stroke,width=1)=>{c.beginPath();c.arc(x,y,r,0,TAU);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}};
 let device='pointer', session=null, plan=[], index=0, trial=null, state='idle', running=false, paused=false, input={x:CX,y:CY,known:false}, hold=0, lastFrame=0, endAt=0, feedback=null, gpId=null, gamepadLast=null, replayTrial=null, replayPlaying=false, replayPos=1, replayStart=0, replayStartPosition=0;
 const game=$('game'), ctx=game.getContext('2d'), hero=$('hero'), replay=$('replay');
+
+// Optional Web Audio sound effects. Audio is initialized only from a user gesture.
+let fxEnabled=true,fxAudio=null;
+const fxButton=$('sound');
+if(fxButton)fxButton.addEventListener('click',()=>{
+  fxEnabled=!fxEnabled;
+  fxButton.setAttribute('aria-pressed',String(fxEnabled));
+  fxButton.textContent='Sound effects: '+(fxEnabled?'ON':'OFF');
+  if(!fxEnabled&&fxAudio?.state==='running'){
+    try{fxAudio.suspend().catch(()=>{});}catch{}
+  }
+});
+function prepareSound(){
+  if(!fxEnabled)return;
+  try{
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    if(!Audio)return;
+    if(!fxAudio||fxAudio.state==='closed')fxAudio=new Audio();
+    if(fxAudio.state!=='running')fxAudio.resume().catch(()=>{});
+  }catch{}
+}
+function fxTone(type,from,to,level,seconds,when){
+  const o=fxAudio.createOscillator(),v=fxAudio.createGain();
+  o.type=type;
+  o.frequency.setValueAtTime(from,when);
+  if(from!==to)o.frequency.exponentialRampToValueAtTime(to,when+seconds*.75);
+  v.gain.setValueAtTime(.0001,when);
+  v.gain.linearRampToValueAtTime(level,when+.009);
+  v.gain.exponentialRampToValueAtTime(.0001,when+seconds);
+  o.connect(v);v.connect(fxAudio.destination);
+  o.onended=()=>{o.disconnect();v.disconnect()};
+  o.start(when);o.stop(when+seconds+.01);
+}
+function playDeliverySound(){
+  if(!fxEnabled||fxAudio?.state!=='running')return;
+  try{
+    const t=fxAudio.currentTime;
+    // The same quiet harbor bell for EVERY completed delivery, including mist
+    // and assisted docking. Never signals direction, accuracy, or trial phase.
+    fxTone('sine',620,620,.043,.32,t);
+    fxTone('sine',930,930,.014,.22,t);
+  }catch{}
+}
+
 function setScreen(name){for(const id of ['setup','play','results'])$(id).hidden=id!==name;window.scrollTo({top:0,behavior:'instant'})}
 function path(c,pts,fill,stroke,width=1,close=true){c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));if(close)c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}}
 function boat(c,x,y,a=0,scale=1,ghost=false){
@@ -67,9 +111,10 @@ function nowMs(t=performance.now()){return t-session.perfOrigin}
 function iso(t){return new Date(session.epochOrigin+t).toISOString()}
 function start(){
 const p=getPad(),pad=padSettings(p);if(device==='gamepad'&&!pad){updatePadStatus();return}
+prepareSound();
 const mode=$('mode').value,sign=+$('direction').value,reach=$('reach').value;
 plan=makePlan(mode,sign);let epoch=Date.now(),perf=performance.now();
-session={schemaVersion:'harbor-pilot-0.1.0',sessionId:globalThis.crypto?.randomUUID?.()||('hp-'+epoch+'-'+Math.random().toString(16).slice(2)),startedAt:new Date(epoch).toISOString(),epochOrigin:epoch,perfOrigin:perf,finishedAt:null,config:{mode,reach,device,hand:$('hand').value,participantCode:$('code').value.trim(),notes:$('notes').value.trim(),currentDirection:sign===1?'clockwise':'counterclockwise',rotationSign:sign,rotationMaxDeg:20,joystickAxes:+$('axes').value,joystickDeadzone:+$('deadzone').value,joystickSpeedWorldUnitsPerSecond:360,controllerId:device==='gamepad'?pad.id:null,logicalWidth:W,logicalHeight:H,reachDistance:reach==='short'?155:232,dockRadius:reach==='short'?38:33,homeRadius:reach==='short'?29:22,homeHoldMs:350,headingRadiusFraction:.30,movementOnsetDisplacement:6,devicePixelRatio:devicePixelRatio||1,screenCssWidth:screen.width,screenCssHeight:screen.height,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,browser:navigator.userAgent},protocol:plan.map(x=>({...x})),trials:[],events:[],completion:null};
+session={schemaVersion:'harbor-pilot-0.1.0',sessionId:globalThis.crypto?.randomUUID?.()||('hp-'+epoch+'-'+Math.random().toString(16).slice(2)),startedAt:new Date(epoch).toISOString(),epochOrigin:epoch,perfOrigin:perf,finishedAt:null,config:{mode,reach,device,soundEffectsEnabled:fxEnabled,hand:$('hand').value,participantCode:$('code').value.trim(),notes:$('notes').value.trim(),currentDirection:sign===1?'clockwise':'counterclockwise',rotationSign:sign,rotationMaxDeg:20,joystickAxes:+$('axes').value,joystickDeadzone:+$('deadzone').value,joystickSpeedWorldUnitsPerSecond:360,controllerId:device==='gamepad'?pad.id:null,logicalWidth:W,logicalHeight:H,reachDistance:reach==='short'?155:232,dockRadius:reach==='short'?38:33,homeRadius:reach==='short'?29:22,homeHoldMs:350,headingRadiusFraction:.30,movementOnsetDisplacement:6,devicePixelRatio:devicePixelRatio||1,screenCssWidth:screen.width,screenCssHeight:screen.height,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,browser:navigator.userAgent},protocol:plan.map(x=>({...x})),trials:[],events:[],completion:null};
 gpId=device==='gamepad'?pad.index:null;index=0;state='home';running=true;paused=false;input={x:CX,y:CY,known:device==='gamepad'};lastFrame=0;setScreen('play');sizeCanvas(game);nextTrial();requestAnimationFrame(tick)
 }
 $('start').onclick=start;
@@ -118,7 +163,7 @@ trial.lastPoint=q;recordSample(t,source,event)
 function completeTrial(z,t){
 const a=angle(z.x,z.y),dispA=a+trial.rotationDeg,[dx,dy]=rot(z.x,z.y,trial.rotationDeg);const error=dist(CX+dx-trial.targetX,CY+dy-trial.targetY),hit=error<=currentReach().hit;
 Object.assign(trial.metrics,{rawEndpointErrorDeg:round(delta(a,trial.targetAngleDeg)),displayEndpointErrorDeg:round(delta(dispA,trial.targetAngleDeg)),endpointDistanceError:round(error),movementTimeMs:trial.movementOnsetMs==null?null:round(nowMs(z.t)-trial.movementOnsetMs),reactionTimeMs:trial.movementOnsetMs==null?null:round(trial.movementOnsetMs-trial.targetShownMs),pathLength:round(trial.pathLength),directDock:trial.feedbackVisible?hit:null});
-trial.endMs=round(nowMs(z.t));trial.endAt=iso(trial.endMs);trial.status='completed';saveTrial();state='feedback';feedback={hit,mist:!trial.feedbackVisible,fromX:CX+dx,fromY:CY+dy,start:t};endAt=t+700;showPrompt();$('skip').disabled=true
+trial.endMs=round(nowMs(z.t));trial.endAt=iso(trial.endMs);trial.status='completed';saveTrial();state='feedback';feedback={hit,mist:!trial.feedbackVisible,fromX:CX+dx,fromY:CY+dy,start:t};endAt=t+700;showPrompt();$('skip').disabled=true;playDeliverySound()
 }
 function saveTrial(){if(!trial)return;delete trial.lastPoint;delete trial.pathLength;session.trials.push(trial)}
 function abortTrial(status){
@@ -163,7 +208,7 @@ if(state==='feedback'&&feedback?.mist){ctx.fillStyle='#143e49d0';ctx.fillRect(CX
 function pause(reason='Resume whenever you’re ready.'){
 if(!running||paused)return;paused=true;session.events.push({type:'pause',timeMs:round(nowMs()),at:stamp(),reason,planIndex:index+1});if(state!=='feedback')abortTrial('interrupted');$('pauseReason').textContent=reason;$('pauseOverlay').hidden=false;$('pause').disabled=true;$('skip').disabled=true
 }
-function resume(){if(!paused)return;if(device==='gamepad'){let p=getPad();if(!padSettings(p)){$('pauseReason').textContent='Reconnect the controller to resume.';return}gpId=p.index;session.events.push({type:'controller_resumed',id:p.id,at:stamp(),timeMs:round(nowMs())})}paused=false;$('pauseOverlay').hidden=true;$('pause').disabled=false;session.events.push({type:'resume',timeMs:round(nowMs()),at:stamp()});if(state==='feedback')index++;nextTrial()}
+function resume(){if(!paused)return;prepareSound();if(device==='gamepad'){let p=getPad();if(!padSettings(p)){$('pauseReason').textContent='Reconnect the controller to resume.';return}gpId=p.index;session.events.push({type:'controller_resumed',id:p.id,at:stamp(),timeMs:round(nowMs())})}paused=false;$('pauseOverlay').hidden=true;$('pause').disabled=false;session.events.push({type:'resume',timeMs:round(nowMs()),at:stamp()});if(state==='feedback')index++;nextTrial()}
 $('pause').onclick=()=>pause();$('resume').onclick=resume;$('finish').onclick=()=>finish('ended_early');$('pausedFinish').onclick=()=>finish('ended_early');$('skip').onclick=()=>{if(!running||paused||state==='feedback')return;abortTrial('skipped');index++;nextTrial()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused)pause('The game was hidden. The current delivery will restart.')});
 window.addEventListener('blur',()=>{if(running&&!paused)pause('The game lost focus. The current delivery will restart.')});
@@ -219,7 +264,7 @@ function download(content,type,ext){let b=new Blob([content],{type}),url=URL.cre
 $('json').onclick=()=>{const {perfOrigin,epochOrigin,...data}=session;download(JSON.stringify({...data,exportedAt:stamp(),coordinateConvention:'Origin top-left; x right; y down. Angles in clockwise degrees. Coordinates in logical canvas units. timeMs relative to session startedAt.'},null,2),'application/json','json')};
 function csvEscape(x){if(x===null||x===undefined)return '';let s=String(x);if(typeof x==='string'&&/^[=+\-@\t\r]/.test(s))s="'"+s;return /[",\n\r]/.test(s)?'"'+s.replaceAll('"','""')+'"':s}
 $('csv').onclick=()=>{
-const cols=['schema_version','session_id','session_started_utc','session_finished_utc','participant_code','mode','device','hand','reach','current_direction','reach_distance','dock_radius','attempt_id','plan_index','phase','phase_trial','trial_status','target_angle_deg','rotation_deg','feedback_visible','target_x','target_y','trial_created_utc','target_shown_utc','movement_onset_utc','trial_end_utc','sample_session_ms','sample_utc','sample_source','state','raw_x','raw_y','boat_x','boat_y','boat_visible','client_x','client_y','pointer_type','pointer_buttons','pointer_event_timestamp','axis_x','axis_y','canvas_css_width','canvas_css_height','canvas_left','canvas_top','device_pixel_ratio','raw_heading_error_deg','display_heading_error_deg','raw_endpoint_error_deg','display_endpoint_error_deg','endpoint_distance_error','movement_time_ms','reaction_time_ms','path_length','direct_dock'];
-let rows=[cols.join(',')];for(const t of session.trials){let cfg=session.config,m=t.metrics;for(const s of t.samples.length?t.samples:[{}]){let vals=[session.schemaVersion,session.sessionId,session.startedAt,session.finishedAt,cfg.participantCode,cfg.mode,cfg.device,cfg.hand,cfg.reach,cfg.currentDirection,cfg.reachDistance,cfg.dockRadius,t.attemptId,t.planIndex,t.phase,t.phaseTrial,t.status,t.targetAngleDeg,t.rotationDeg,t.feedbackVisible,t.targetX,t.targetY,t.trialCreatedAt,t.targetShownAt,t.movementOnsetAt,t.endAt,s.timeMs,s.timeMs!=null?iso(s.timeMs):null,s.source,s.state,s.rawX,s.rawY,s.boatX,s.boatY,s.boatVisible,s.clientX,s.clientY,s.pointerType,s.buttons,s.eventTimeStamp,s.axisX,s.axisY,s.canvasCssWidth,s.canvasCssHeight,s.canvasLeft,s.canvasTop,cfg.devicePixelRatio,m.rawHeadingErrorDeg,m.displayHeadingErrorDeg,m.rawEndpointErrorDeg,m.displayEndpointErrorDeg,m.endpointDistanceError,m.movementTimeMs,m.reactionTimeMs,m.pathLength,m.directDock];rows.push(vals.map(csvEscape).join(','))}}
+const cols=['schema_version','session_id','session_started_utc','session_finished_utc','participant_code','mode','device','hand','reach','current_direction','reach_distance','dock_radius','attempt_id','plan_index','phase','phase_trial','trial_status','target_angle_deg','rotation_deg','feedback_visible','target_x','target_y','trial_created_utc','target_shown_utc','movement_onset_utc','trial_end_utc','sample_session_ms','sample_utc','sample_source','state','raw_x','raw_y','boat_x','boat_y','boat_visible','client_x','client_y','pointer_type','pointer_buttons','pointer_event_timestamp','axis_x','axis_y','canvas_css_width','canvas_css_height','canvas_left','canvas_top','device_pixel_ratio','raw_heading_error_deg','display_heading_error_deg','raw_endpoint_error_deg','display_endpoint_error_deg','endpoint_distance_error','movement_time_ms','reaction_time_ms','path_length','direct_dock','sound_effects_enabled'];
+let rows=[cols.join(',')];for(const t of session.trials){let cfg=session.config,m=t.metrics;for(const s of t.samples.length?t.samples:[{}]){let vals=[session.schemaVersion,session.sessionId,session.startedAt,session.finishedAt,cfg.participantCode,cfg.mode,cfg.device,cfg.hand,cfg.reach,cfg.currentDirection,cfg.reachDistance,cfg.dockRadius,t.attemptId,t.planIndex,t.phase,t.phaseTrial,t.status,t.targetAngleDeg,t.rotationDeg,t.feedbackVisible,t.targetX,t.targetY,t.trialCreatedAt,t.targetShownAt,t.movementOnsetAt,t.endAt,s.timeMs,s.timeMs!=null?iso(s.timeMs):null,s.source,s.state,s.rawX,s.rawY,s.boatX,s.boatY,s.boatVisible,s.clientX,s.clientY,s.pointerType,s.buttons,s.eventTimeStamp,s.axisX,s.axisY,s.canvasCssWidth,s.canvasCssHeight,s.canvasLeft,s.canvasTop,cfg.devicePixelRatio,m.rawHeadingErrorDeg,m.displayHeadingErrorDeg,m.rawEndpointErrorDeg,m.displayEndpointErrorDeg,m.endpointDistanceError,m.movementTimeMs,m.reactionTimeMs,m.pathLength,m.directDock,cfg.soundEffectsEnabled];rows.push(vals.map(csvEscape).join(','))}}
 download(rows.join('\r\n'),'text/csv;charset=utf-8','csv')
 };
