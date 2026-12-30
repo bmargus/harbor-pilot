@@ -93,9 +93,9 @@ path(c,[[8,-hit-8],[8,-hit+4],[hit+9,-hit+4],[hit+9,hit-4],[8,hit-4],[8,hit+8],[
 }
 const DIRECTIONS=[-90,0,90,180];
 const ORDERS=[[0,2,1,3],[1,0,3,2],[0,3,2,1],[3,1,0,2],[1,2,3,0],[2,0,1,3],[0,1,3,2],[3,2,0,1]];
-function harbor(c,canvas,active=null,reach=currentReach(),fog=false){
+function harbor(c,canvas,active=null,reach=currentReach(),fog=false,homeActive=false){
 world(c,canvas);water(c);const r=reach.r;pc(c,CX,CY,r,null,'#c8f9ec26',1.3);for(const a of DIRECTIONS){const x=CX+r*Math.cos(a*D),y=CY+r*Math.sin(a*D);dock(c,x,y,a,active===a,reach.hit)}
-pc(c,CX,CY,reach.home+9,'#71dada14','#a3fff14d',1.5);pc(c,CX,CY,reach.home,'#063f50aa','#b4ffec',2.4);pc(c,CX,CY,5,'#fff4b9');c.fillStyle='#e3fcf0be';c.textAlign='center';c.font='bold 13px system-ui';c.fillText('LAUNCH BUOY',CX,CY+reach.home+24);
+pc(c,CX,CY,reach.home+9,homeActive?'#79f0c526':'#71dada14',homeActive?'#8fffe4b0':'#a3fff14d',homeActive?2.5:1.5);pc(c,CX,CY,reach.home,homeActive?'#79f0c555':'#063f50aa',homeActive?'#8fffe4':'#b4ffec',homeActive?4:2.4);pc(c,CX,CY,5,homeActive?'#d8fff2':'#fff4b9');c.fillStyle=homeActive?'#e8fff8':'#e3fcf0be';c.textAlign='center';c.font='bold 13px system-ui';c.fillText('LAUNCH BUOY',CX,CY+reach.home+24);
 if(fog){c.fillStyle='#b3d4e124';c.fillRect(0,0,W,H);}
 }
 function getPad(){let pads=[];try{pads=Array.from(navigator.getGamepads?.()||[]).filter(Boolean)}catch{}return pads.find(p=>p.index===gpId)||pads[0]||null}
@@ -199,7 +199,7 @@ if(running)requestAnimationFrame(tick)
 }
 function drawPlay(t){
 let active=['ready','moving','feedback'].includes(state)?trial.targetAngleDeg:null,reach=currentReach(),mist=trial.phase==='aftereffect_probe'&&state==='moving';
-harbor(ctx,game,active,reach,mist);
+harbor(ctx,game,active,reach,mist,state==='home');
 if(state==='home'){if(hold>0){ctx.beginPath();ctx.arc(CX,CY,reach.home+5,-Math.PI/2,-Math.PI/2+TAU*Math.min(1,hold/350));ctx.strokeStyle='#ffd581';ctx.lineWidth=5;ctx.stroke()}if(input.known)boat(ctx,input.x,input.y,-90,.65,true)}
 if((state==='ready'||state==='moving')&&!mist&&input.known){let [dx,dy]=rot(input.x-CX,input.y-CY,trial.rotationDeg);boat(ctx,CX+dx,CY+dy,dist(dx,dy)>10?angle(dx,dy):trial.targetAngleDeg,.82)}
 if(state==='feedback'&&feedback&&!feedback.mist){boat(ctx,feedback.fromX,feedback.fromY,angle(feedback.fromX-CX,feedback.fromY-CY),.82)}
