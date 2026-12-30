@@ -2,3 +2,16 @@
 @media(max-width:850px){.shell{padding:0 16px}.intro{grid-template-columns:1fr}.intro-copy{padding:28px 24px}.intro h1 br{display:none}.intro h1 em:before{content:" "}.hero-art{min-height:255px}.hero-art:after{background:linear-gradient(180deg,#103b46 0%,transparent 28%)}.setup-grid,.result-grid{grid-template-columns:1fr}.stage-wrap{max-width:100%;min-width:0}.download{flex-direction:column;align-items:stretch}footer{flex-direction:column}.play-top{align-items:start}.actions{justify-content:end}}
 @media(max-width:480px){.shell{padding:0 10px}header{height:58px}.header-label{font-size:12px}.card{padding:16px}.choice-row{grid-template-columns:1fr}.choice{min-height:50px;display:grid;grid-template-columns:25px 1fr;align-items:center}.choice-icon{grid-row:span 2}.form-row{grid-template-columns:1fr}.intro h1{font-size:55px}.play-top{flex-direction:column}.progress-row{gap:7px}.progress-row span{font-size:12px}.stat-grid{grid-template-columns:1fr}.controls{align-items:start}.text-btn{min-width:100px}.hero-art{min-height:215px}}
 @media(min-width:851px){.intro{min-height:295px}.intro-copy{padding:30px 36px}.intro h1{font-size:clamp(44px,5.2vw,72px);line-height:1.02;margin:12px 0 16px}.intro h1 br{display:none}.intro h1 em:before{content:" "}.hero-art{min-height:295px}.pills{margin-top:12px}.stage-wrap{max-width:min(100%,calc((100vh - 290px) * 1.538));min-width:min(100%,410px)}}
+
+
+/* Consistent controller setup across A-T Motion Games. */
+.input-controller{border:1px solid #7fa8bb80;border-radius:12px;background:#061b2c30;padding:12px;margin:12px 0}
+.input-controller[hidden]{display:none!important}
+.input-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.input-controller label{display:block;margin:8px 0;min-width:0;font-size:14px;font-weight:650}
+.input-controller select{display:block;width:100%;min-width:0;max-width:100%;margin-top:5px;font-size:15px;padding:9px 6px;min-height:42px}
+.input-status{margin:10px 0 4px;font-size:14px;line-height:1.4;color:#b9f6e6;overflow-wrap:anywhere}
+.input-tip{margin:6px 0 0;font-size:14px;line-height:1.4}
+#device{width:100%;min-width:0;max-width:100%;font-size:inherit}
+#deviceNotes{display:block;width:100%;min-width:0}
+@media(max-width:480px){.input-settings{grid-template-columns:1fr}}
